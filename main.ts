@@ -1,29 +1,39 @@
-// Work-from-home uniform — original one-line pajamas excuse.
-// Writes the entry text to $MAKEFUN_OUTPUT_DIR/entry.txt (the /output
-// entry.txt location when the harness sets MAKEFUN_OUTPUT_DIR).
-
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const entry =
-  "These are not pajamas, they are my work-from-home uniform with built-in morale, and changing would legally count as commuting.";
+const pajamaLine: string =
+  "These are not pajamas, this is a soft-launch outfit for a man who peaked at breakfast and decided to protect the streak.";
 
-// Hard checks: one line, 1-200 characters.
-if (entry.length < 1 || entry.length > 200) {
-  throw new Error(`entry length out of range: ${entry.length} (must be 1-200)`);
-}
-if (entry.includes("\n")) {
-  throw new Error("entry must be a single line");
+function outputFolder(): string {
+  const envDir = process.env.MAKEFUN_OUTPUT_DIR;
+  if (envDir && envDir.trim() !== "") return envDir.trim();
+  try {
+    mkdirSync("/output", { recursive: true });
+    return "/output";
+  } catch {
+    return join(process.cwd(), "output");
+  }
 }
 
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? process.cwd();
-mkdirSync(outDir, { recursive: true });
-const outPath = join(outDir, "entry.txt");
-writeFileSync(outPath, entry, "utf8");
-// Read-back verification: what landed on disk must match the entry exactly.
-const readBack = readFileSync(outPath, "utf8");
-if (readBack !== entry) {
-  throw new Error("read-back mismatch: entry.txt differs from entry text");
+function validate(line: string): number {
+  const trimmed = line.trim();
+  if (trimmed !== line) throw new Error("no leading or trailing spaces");
+  if (line.includes("\n") || line.includes("\r")) {
+    throw new Error("one line only");
+  }
+  if (line.length < 1 || line.length > 200) {
+    throw new Error(`length ${line.length} is outside 1-200`);
+  }
+  if (!line.toLowerCase().includes("pajamas")) {
+    throw new Error("the excuse should at least mention the pajamas");
+  }
+  return line.length;
 }
-console.log(`wrote ${outPath} (read-back verified)`);
-console.log(`characters: ${entry.length}`);
+
+const count = validate(pajamaLine);
+const folder = outputFolder();
+mkdirSync(folder, { recursive: true });
+const file = join(folder, "entry.txt");
+writeFileSync(file, pajamaLine + "\n", "utf8");
+console.log(`saved ${file} (${count} chars)`);
+console.log(pajamaLine);
